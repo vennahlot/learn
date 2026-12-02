@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agent loops: from workflows to autonomous agents · Learn</title>
+<meta name="description" content="Step through prompt chaining, routing, parallelization, orchestrator-workers, plan-and-execute, ReAct and Reflexion, then build each one in a notebook.">
+<link rel="stylesheet" href="../../assets/site.css">
+<style>
+.demo{margin:20px 0 8px}
+@media (min-width:1100px){.demo{margin-left:-110px;margin-right:-110px}}
+.pats{display:flex;flex-wrap:wrap;gap:6px}
+.axis{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin:8px 0 0;padding-top:6px;border-top:1px solid var(--line)}
+.pintro{margin:16px 0 12px}
+.pintro b{font-weight:600}
+.steps{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.steps #pos{flex:1;text-align:center}
+.note{background:var(--soft);border-radius:8px;padding:12px 14px;min-height:72px;margin-bottom:16px}
+.panes{display:grid;grid-template-columns:5fr 7fr;gap:24px;align-items:start}
+.lab{font-size:12.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.row-n{display:flex;gap:8px}
+.node{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14.5px;line-height:1.35;color:var(--faint);transition:all .15s}
+.node .k{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.node.seen{color:var(--ink)}
+.node.seen .k{color:var(--mute)}
+.node.cur{color:var(--ink);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:#f5f8ff}
+.node.cur .k{color:var(--acc)}
+.down{text-align:center;color:#d1d5db;line-height:1;margin:4px 0}
+.loop{font-size:13.5px;color:var(--mute);margin-top:10px;padding:6px 10px;border:1px dashed var(--line);border-radius:8px}
+.entry{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:7px 0 7px 8px;border-bottom:1px solid var(--line);border-left:2px solid transparent}
+.entry .r{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);padding-top:2px}
+.entry pre{margin:0;padding:0;background:none;border:0;white-space:pre-wrap;word-break:break-word;font-size:13px}
+.entry.new{border-left-color:var(--acc);background:#f5f8ff}
+.empty{color:var(--faint);font-size:14px}
+.who{font-size:13.5px;color:var(--mute);margin-top:12px}
+.who b{color:var(--ink);font-weight:600}
+@media (max-width:760px){.panes{grid-template-columns:1fr}.axis span:last-child{text-align:right}}
+</style>
+</head>
+<body data-module="agent-loops">
+<nav class="bar"><a href="../../">Learn</a><span id="crumbs"></span></nav>
+<main class="wrap">
+  <h1>Agent loops: from workflows to autonomous agents</h1>
+  <p class="lede">Every way of building with a language model is the model plus some code. What changes from one pattern to the next is who decides what happens next: your code, or the model.</p>
+
+  <h2>You will learn</h2>
+  <ul class="plain">
+    <li>Workflows with control flow fixed in code: prompt chaining, routing, parallelization, orchestrator-workers.</li>
+    <li>Agents where the model picks the next step: ReAct, plan-and-execute, Reflexion.</li>
+    <li>The agent loop itself, and the three things that break it: unparseable replies, tool errors, runaway loops.</li>
+    <li>How to choose: what each step toward autonomy costs.</li>
+  </ul>
+  <p class="mute small">Prerequisites: basic Python. No machine learning needed.</p>
+
+  <h2>Step through it</h2>
+  <p>Pick a pattern, then press Next (or use the ← → keys). The patterns are ordered from fully code-driven on the left to model-driven on the right.</p>
+
+  <section class="demo">
+    <div class="pats" id="pats"></div>
+    <div class="axis"><span>← Code decides each step</span><span>The model decides →</span></div>
+    <p class="pintro" id="pintro"></p>
+    <div class="steps">
+      <button class="btn" id="prev">← Back</button>
+      <span id="pos" class="mute small"></span>
+      <button class="btn primary" id="next">Next →</button>
+    </div>
+    <div class="note" id="note"></div>
+    <div class="panes">
+      <div><div class="lab">Control flow</div><div id="flow"></div><div class="who" id="who"></div></div>
+      <div><div class="lab">What happened</div><div id="trace"></div></div>
+    </div>
+  </section>
+
+  <h2>The one question: who decides the next step?</h2>
+  <div class="table"><table>
+    <tr><th>Pattern</th><th>Who decides next</th><th>Model calls</th><th>Use it when</th></tr>
+    <tr><td>Prompt chaining</td><td>Code</td><td>Fixed</td><td>The task splits into the same steps every time.</td></tr>
+    <tr><td>Routing</td><td>Code (the model only picks a label)</td><td>Fixed per branch</td><td>Different kinds of input need different handling.</td></tr>
+    <tr><td>Parallelization</td><td>Code</td><td>Fixed</td><td>Subtasks are independent, or you want several votes.</td></tr>
+    <tr><td>Orchestrator-workers</td><td>Mixed: the model decides the subtasks</td><td>Varies</td><td>You can't know the subtasks before seeing the input.</td></tr>
+    <tr><td>Plan-and-execute</td><td>The model plans once, code executes</td><td>Few</td><td>The steps can be known up front; cost and latency matter.</td></tr>
+    <tr><td>ReAct</td><td>The model, every step</td><td>Varies, unbounded without a cap</td><td>Open-ended tasks where the number of steps is unknown.</td></tr>
+    <tr><td>Reflexion</td><td>The model, checked by code</td><td>Several attempts</td><td>You have a reliable automatic check of the result.</td></tr>
+  </table></div>
+  <p><b>Rule of thumb:</b> start at the left and move right only when a fixed workflow can't handle the inputs you actually see. Each step right buys flexibility and costs predictability, money and ease of debugging.</p>
+
+  <h2>The agent loop</h2>
+  <p>Every agent framework, however large, has this loop at its center. You will write it in step 7 of the homework.</p>
+<pre><code>messages = [system(REACT), user(question)]
+for step in range(max_steps):
+    reply = llm(messages)                    # the model decides
+    messages.append(assistant(reply))
+    kind, arg = parse_action(reply)
+    if kind == "final":
+        return arg
+    result = run_tool(kind, arg)             # code executes
+    messages.append(tool("Observation: " + result))
+return None                                  # gave up</code></pre>
+  <p>Three things break it, and each has a standard fix:</p>
+  <ul class="plain">
+    <li><b>A reply that can't be parsed.</b> Don't crash: send an error back as the observation and let the model try again.</li>
+    <li><b>A tool that fails.</b> Same: the error message becomes the observation. Models recover surprisingly well when they can read what went wrong.</li>
+    <li><b>A loop that never ends.</b> Always cap it with <code>max_steps</code>. A model that keeps retrying a failing action will otherwise run, and bill, forever.</li>
+  </ul>
+  <p>Notice also that <code>messages</code> grows on every turn: each step resends everything before it. Managing that growth is the subject of the next module, context engineering.</p>
+
+  <h2>Homework: build it yourself</h2>
+  <p>Nine short steps in one notebook, from a single model call to Reflexion. Each step has a <code>TODO</code> and a check cell that tells you when it's right. The model is a mock, so it's free, needs no API key and always replies the same way. About 1–2 hours.</p>
+  <div data-homework></div>
+</main>
+<footer>By <a href="https://vennahlot.github.io/">Yichen Wang</a> · <a href="https://github.com/vennahlot/learn">Source</a></footer>
+
+<script src="../../catalog.js"></script>
+<script src="../../assets/site.js"></script>
+<script>
+'use strict';
+// Each pattern: nodes {id: [label, kind]}, rows of node ids (side by side = in parallel),
+// an optional loop note, and steps. A step highlights nodes (at), adds trace entries (log) and explains (note).
+const Q = 'Which is older, the Eiffel Tower or the Statue of Liberty?';
+const ANSWER = 'The Statue of Liberty (1886) is older than the Eiffel Tower (1889), by 3 years.';
+const PATTERNS = [
+  { id: 'chain', name: 'Prompt chaining', control: 'code',
+    intro: 'A fixed sequence of steps written in code. Each model call does one narrow job.',
+    nodes: { extract: ['Extract the landmark names', 'LLM'], gate: ['Gate: any names found?', 'code'], lookup: ['Look up each year', 'tool'], answer: ['Write the answer', 'LLM'] },
+    rows: [['extract'], ['gate'], ['lookup'], ['answer']],
+    steps: [
+      { log: [['user', Q]], note: 'A question arrives. The steps to answer it are already written in code: extract, check, look up, answer. The model will be called exactly twice, at fixed points.' },
+      { at: ['extract'], log: [['model', 'Eiffel Tower, Statue of Liberty']], note: 'Model call 1 has one narrow job: pull the landmark names out of the question. Narrow prompts are easier to get right and to test.' },
+      { at: ['gate'], log: [['code', '2 names found → continue']], note: 'A gate is plain code between calls. Had extraction returned nothing, the chain would stop here with a clear message instead of passing garbage on.' },
+      { at: ['lookup'], log: [['tool', 'lookup(Eiffel Tower) → 1889'], ['tool', 'lookup(Statue of Liberty) → 1886']], note: 'Code calls the tool for each name. The model never chose to do this; the program always does it.' },
+      { at: ['answer'], log: [['model', ANSWER]], note: 'Model call 2 writes the answer from the facts. Two calls, every time: predictable cost and easy to debug. But it can only answer questions shaped like this one.' },
+    ] },
+  { id: 'route', name: 'Routing', control: 'code',
+    intro: 'One cheap model call classifies the input; code sends it to a specialized handler.',
+    nodes: { classify: ['Classify the request', 'LLM'], lookup: ['Landmark chain', 'code'], math: ['Calculator', 'tool'], chat: ['Small talk', 'LLM'] },
+    rows: [['classify'], ['lookup', 'math', 'chat']],
+    steps: [
+      { log: [['user', 'What is 17 * 23?']], note: 'This time the input is arithmetic. Routing lets each kind of input take its own path.' },
+      { at: ['classify'], log: [['model', 'math']], note: 'The model answers with one label from a fixed set. Code checks that it is a known label and falls back to a default if not: never trust a model to stay inside your label set.' },
+      { at: ['math'], log: [['tool', 'calc(17 * 23) → 391']], note: 'The math branch doesn\'t call the model again: a calculator is cheaper and exact. Each branch can have its own prompt, its own tools, or a smaller model.' },
+      { at: ['math'], log: [['code', 'Answer: 391']], note: 'Improving one branch can\'t break the others. The risk moves to the classifier: a wrong label sends the request down the wrong path, so test it on its own.' },
+    ] },
+  { id: 'parallel', name: 'Parallelization', control: 'code',
+    intro: 'Independent subtasks run at the same time, then one step combines the results.',
+    nodes: { split: ['Split into subtasks', 'code'], a: ['lookup Big Ben', 'tool'], b: ['lookup Eiffel Tower', 'tool'], c: ['lookup Golden Gate Bridge', 'tool'], agg: ['Combine', 'LLM'] },
+    rows: [['split'], ['a', 'b', 'c'], ['agg']],
+    steps: [
+      { log: [['user', 'Which is the oldest: Big Ben, the Eiffel Tower or the Golden Gate Bridge?']], note: 'Three landmarks to look up. None of the lookups needs another one\'s result.' },
+      { at: ['split'], log: [['code', '3 independent lookups']], note: 'Code splits the work. Since the subtasks don\'t depend on each other, nothing forces them to wait in line.' },
+      { at: ['a', 'b', 'c'], log: [['tool', 'lookup(Big Ben) → 1859'], ['tool', 'lookup(Eiffel Tower) → 1889'], ['tool', 'lookup(Golden Gate Bridge) → 1937']], note: 'All three run at once. The wait is the slowest call, not the sum: 3 × 0.3 s becomes 0.3 s. You will measure this in the notebook.' },
+      { at: ['agg'], log: [['model', 'Big Ben (1859) is the oldest.']], note: 'One call combines the results. The other form of parallelization is voting: ask the same thing several times and take the majority, trading cost for reliability.' },
+    ] },
+  { id: 'orch', name: 'Orchestrator-workers', control: 'mixed',
+    intro: 'Like parallelization, except the model decides what the subtasks are.',
+    nodes: { orch: ['Orchestrator: plan subtasks', 'LLM'], w1: ['Worker', 'LLM'], w2: ['Worker', 'LLM'], synth: ['Synthesize', 'LLM'] },
+    rows: [['orch'], ['w1', 'w2'], ['synth']],
+    steps: [
+      { log: [['user', 'Write a short fact card comparing the Eiffel Tower and the Sydney Opera House.']], note: 'Code can\'t know in advance how many parts this request has. So a model call decides.' },
+      { at: ['orch'], log: [['model', '["Fact card: Eiffel Tower",\n "Fact card: Sydney Opera House"]']], note: 'The orchestrator returns a list of subtasks. For another request it might return one or five; code just loops over whatever comes back.' },
+      { at: ['w1', 'w2'], log: [['model', 'Eiffel Tower: Paris, wrought-iron lattice tower, completed 1889.'], ['model', 'Sydney Opera House: Sydney, shell-roofed performing arts centre, opened 1973.']], note: 'Code starts one worker per subtask, each with its own small, focused context. They can run in parallel.' },
+      { at: ['synth'], log: [['model', 'The Eiffel Tower (1889, Paris) is 84 years older than the Sydney Opera House (1973, Sydney). …']], note: 'A last call merges the pieces. Control is now mixed: code still fixes the shape (plan, fan out, merge), but the model decides how many branches there are and what each does.' },
+    ] },
+  { id: 'plan', name: 'Plan-and-execute', control: 'mixed',
+    intro: 'The model writes the whole plan in one call; code runs it with no model calls in between.',
+    nodes: { plan: ['Planner: write every step', 'LLM'], exec: ['Executor: run the steps in order', 'code'], ans: ['Write the answer', 'LLM'] },
+    rows: [['plan'], ['exec'], ['ans']],
+    steps: [
+      { log: [['user', Q]], note: 'The same question as the chain, but this time nobody wrote the steps in advance.' },
+      { at: ['plan'], log: [['model', 'E1 = lookup[Eiffel Tower]\nE2 = lookup[Statue of Liberty]\nE3 = calc[abs(E1 - E2)]']], note: 'The plan refers to results that don\'t exist yet (E1, E2). The executor fills them in as it goes.' },
+      { at: ['exec'], log: [['tool', 'E1 = lookup[Eiffel Tower] → 1889'], ['tool', 'E2 = lookup[Statue of Liberty] → 1886']], note: 'Code runs each step. No model call between steps, so this is faster and cheaper than letting the model choose each step.' },
+      { at: ['exec'], log: [['tool', 'E3 = calc[abs(1889 - 1886)] → 3']], note: 'Filling in E1 and E2 is plain text substitution before the tool runs.' },
+      { at: ['ans'], log: [['model', ANSWER]], note: 'Two model calls in total. The catch: the plan can\'t react to surprises. Production versions add a re-plan step that sends the plan, the results and any error back to the planner.' },
+    ] },
+  { id: 'react', name: 'ReAct', control: 'model',
+    intro: 'A loop around the model. Each turn it writes a thought and picks an action; code runs it and reports back.',
+    nodes: { think: ['Model: Thought + Action', 'LLM'], act: ['Run the tool, add the Observation', 'code'], stop: ['Final Answer → stop', 'code'] },
+    rows: [['think'], ['act'], ['stop']],
+    loop: '↻ back to the model, until it gives a Final Answer or max_steps is reached',
+    steps: [
+      { log: [['user', Q]], note: 'ReAct (reason + act) is the simplest real agent: a while-loop around the model. Code no longer knows how many steps there will be.' },
+      { at: ['think'], log: [['model', 'Thought: I need the year the Eiffel Tower was completed.\nAction: lookup[Eiffel Tower]']], note: 'The model writes a thought, then an action. Code parses the Action line: this text format is the contract between model and loop.' },
+      { at: ['act'], log: [['tool', 'Observation: 1889']], note: 'Code runs the tool and appends the result to the messages. The next model call sees everything so far.' },
+      { at: ['think'], log: [['model', 'Thought: I need the year the Statue of Liberty was completed.\nAction: lookup[Statue of Liberty]']], note: 'Back to the model. It decides the next step from what it has seen.' },
+      { at: ['act'], log: [['tool', 'Observation: 1886']] , note: 'Each turn adds two messages. Every call resends the whole growing list.' },
+      { at: ['think'], log: [['model', 'Thought: Now the difference between the two years.\nAction: calc[1889 - 1886]']], note: 'Nobody told it to use the calculator; it chose to. That freedom is what makes an agent general, and what makes it unpredictable.' },
+      { at: ['act'], log: [['tool', 'Observation: 3']], note: 'The model will see this on its next turn.' },
+      { at: ['think'], log: [['model', 'Thought: The smaller year is the older one.\nFinal Answer: ' + ANSWER]], note: 'Instead of an Action, the model writes a Final Answer.' },
+      { at: ['stop'], log: [['code', 'Stop: 4 model calls, 3 tool calls']], note: 'The loop ends. 4 model calls, against 2 for the chain on the same question. Without max_steps, a model that keeps failing would loop forever.' },
+    ] },
+  { id: 'reflexion', name: 'Reflexion', control: 'model',
+    intro: 'Attempt, check the result in code, and on failure have the model write a lesson for the next attempt.',
+    nodes: { attempt: ['Attempt: run the ReAct agent', 'LLM'], eval: ['Evaluate the answer', 'code'], reflect: ['Reflect: what went wrong?', 'LLM'] },
+    rows: [['attempt'], ['eval'], ['reflect']],
+    loop: '↻ retry the attempt, with the lessons added to its prompt',
+    steps: [
+      { log: [['user', 'How many years apart were the Statue of Liberty and the Eiffel Tower built?']], note: 'Reflexion adds learning across attempts, without changing any weights.' },
+      { at: ['attempt'], log: [['model', '… Action: calc[1886 - 1889]\nObservation: -3\nFinal Answer: They were built -3 years apart.']], note: 'The first attempt runs the whole ReAct loop (shortened here). It subtracted in the wrong order.' },
+      { at: ['eval'], log: [['code', '✗ A gap in years can\'t be negative.']], note: 'The evaluator is ordinary code: a test, a type check, a validator. Reflexion is only as good as this check. No signal, nothing to learn from.' },
+      { at: ['reflect'], log: [['model', 'Subtract the earlier year from the later year, so a gap in years is never negative.']], note: 'The model turns the failure into a one-line lesson. It is kept in memory: a list of strings added to the next attempt\'s system prompt.' },
+      { at: ['attempt'], log: [['model', '… Action: calc[1889 - 1886]\nObservation: 3\nFinal Answer: They were built 3 years apart.']], note: 'Attempt 2 sees the lesson in its prompt and gets it right.' },
+      { at: ['eval'], log: [['code', '✓ Pass on attempt 2']], note: 'The "learning" is text in the context: cheap, and gone when the run ends unless you save it. Memory that lasts is a later module.' },
+    ] },
+];
+const WHO = {
+  code: 'Who decides the next step: <b>your code</b>. The model fills in content at fixed points.',
+  mixed: 'Who decides the next step: <b>shared</b>. Code fixes the shape; the model fills in what the steps are.',
+  model: 'Who decides the next step: <b>the model</b>. Code runs what it chooses and enforces limits.',
+};
+
+const $ = id => document.getElementById(id);
+const esc = Site.esc;
+let pat = PATTERNS.find(p => p.id === location.hash.slice(1)) || PATTERNS[0];
+
+function show(i) {
+  const steps = pat.steps.slice(0, i + 1);
+  const seen = new Set(steps.flatMap(s => s.at || []));
+  const cur = new Set(pat.steps[i].at || []);
+  $('note').textContent = pat.steps[i].note;
+  $('flow').innerHTML = pat.rows.map(row => `<div class="row-n">${row.map(id => {
+      const [label, kind] = pat.nodes[id];
+      return `<div class="node ${cur.has(id) ? 'cur' : seen.has(id) ? 'seen' : ''}"><span class="k">${kind}</span>${esc(label)}</div>`;
+    }).join('')}</div>`).join('<div class="down">↓</div>') +
+    (pat.loop ? `<div class="loop">${esc(pat.loop)}</div>` : '');
+  $('trace').innerHTML = steps.flatMap((s, j) => (s.log || []).map(([r, t]) =>
+    `<div class="entry ${j === i ? 'new' : ''}"><span class="r">${r}</span><pre>${esc(t)}</pre></div>`)).join('');
+}
+
+const step = Site.stepper({ prev: $('prev'), next: $('next'), pos: $('pos'), count: () => pat.steps.length, show });
+
+function choose(p) {
+  pat = p;
+  try { history.replaceState(null, '', '#' + p.id); } catch {}
+  $('pats').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === p.id));
+  $('pintro').innerHTML = `<b>${esc(p.name)}.</b> ${esc(p.intro)}`;
+  $('who').innerHTML = WHO[p.control];
+  step.reset();
+}
+
+$('pats').innerHTML = PATTERNS.map(p => `<button class="btn" data-id="${p.id}">${p.name}</button>`).join('');
+$('pats').onclick = e => { const b = e.target.closest('button'); if (b) choose(PATTERNS.find(p => p.id === b.dataset.id)); };
+choose(pat);
+</script>
+</body>
+</html>
