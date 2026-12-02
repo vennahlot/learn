@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Specialization · Learn</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="bar"><a href="../">Learn</a><span class="sep">/</span><span id="crumb"></span></nav>
+<main class="wrap" id="out"></main>
+<script src="../catalog.js"></script>
+<script src="../assets/site.js"></script>
+<script>
+'use strict';
+// Renders one specialization from catalog.js: ?id=<specialization id>
+const { C, esc } = Site;
+const id = new URLSearchParams(location.search).get('id') || Object.keys(C.specializations)[0];
+const spec = C.specializations[id];
+const out = document.getElementById('out');
+
+if (!spec) {
+  out.innerHTML = `<h1>Not found</h1><p>No specialization called <code>${esc(id)}</code>. <a href="../">All specializations</a></p>`;
+} else {
+  document.title = `${spec.title} · Learn`;
+  document.getElementById('crumb').textContent = spec.title;
+  const n = Site.specCounts(id);
+  let courseNo = 0, html = `<h1>${esc(spec.title)}</h1><p class="lede">${esc(spec.summary)}</p>
+    <p class="mute small">${n.ready} of ${n.total} modules ready. Grey modules are planned.</p>`;
+  for (const track of spec.tracks) {
+    html += `<h2>${esc(track.title)}</h2>`;
+    for (const courseId of track.courses) {
+      const course = C.courses[courseId];
+      html += `<h3>Course ${++courseNo} · ${esc(course.title)}</h3><ul class="list">`;
+      course.modules.forEach((slug, i) => {
+        const m = C.modules[slug];
+        const head = `<span class="n">${i + 1}</span><span class="t">${esc(m.title)}</span>`;
+        html += Site.ready(slug)
+          ? `<li><a href="${Site.url(slug)}"><span class="meta">Open →</span>${head}<div class="d">${esc(m.summary || '')}</div></a></li>`
+          : `<li class="planned"><div class="row">${head}</div></li>`;
+      });
+      html += `</ul>`;
+    }
+  }
+  out.innerHTML = html;
+}
+</script>
+</body>
+</html>

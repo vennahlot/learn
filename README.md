@@ -1,27 +1,34 @@
 # learn
 
-Interactive, bilingual (English / 简体中文) lessons that teach by stepping through an example.
-交互式双语小课程：每一课用一个例子一步一步讲。
+Interactive modules: step through an example in the browser, then build it yourself in a notebook.
 
 **Open it:** https://vennahlot.github.io/learn/
 
-| Lesson | Link |
-|---|---|
-| Household money → the three financial statements / 家庭收支 → 三张财务报表 | [English](https://vennahlot.github.io/learn/household-finance/?lang=en) · [中文](https://vennahlot.github.io/learn/household-finance/?lang=zh) |
-| How search works: the inverted index / 搜索是怎么工作的：倒排索引 | [English](https://vennahlot.github.io/learn/inverted-index/?lang=en) · [中文](https://vennahlot.github.io/learn/inverted-index/?lang=zh) |
-| How a Qimen Dunjia chart is cast / 奇门遁甲是怎么排盘的 | [English](https://vennahlot.github.io/learn/qimen-dunjia/?lang=en) · [中文](https://vennahlot.github.io/learn/qimen-dunjia/?lang=zh) |
-| How a Liuyao hexagram is cast / 六爻是怎么起卦装卦的 | [English](https://vennahlot.github.io/learn/liuyao/?lang=en) · [中文](https://vennahlot.github.io/learn/liuyao/?lang=zh) |
+## Specializations
+
+- **LLMs and AI Agents**: [outline](https://vennahlot.github.io/learn/specialization/?id=llm-agents)
+  - [Vectors, matrices and linear transformations](https://vennahlot.github.io/learn/modules/vector-spaces/) (Course 1, Module 1): lessons 1–5 of 7, lab
+  - [Agent loops: from workflows to autonomous agents](https://vennahlot.github.io/learn/modules/agent-loops/) (Course 11, Module 1)
+
+## Standalone modules (English / 中文)
+
+- [Household money → the three financial statements](https://vennahlot.github.io/learn/household-finance/)
+- [How search works: the inverted index](https://vennahlot.github.io/learn/inverted-index/)
+- [How a Qimen Dunjia chart is cast](https://vennahlot.github.io/learn/qimen-dunjia/)
+- [How a Liuyao hexagram is cast](https://vennahlot.github.io/learn/liuyao/)
 
 ## How it is built
 
-- One folder per lesson, each with a single self-contained `index.html` (plain HTML, CSS and
-  JavaScript, no build step, no dependencies). Open the file in a browser to run it.
-- `?lang=en` or `?lang=zh` picks the language; otherwise the last choice (saved in the browser),
-  then the browser's language. The choice is shared across lessons (`localStorage` key `learn-lang`).
-- Works on phones: lessons switch to a one-column layout at 700 px and below.
-- GitHub Pages serves `main` as is (`.nojekyll`). A push to `main` is a deploy.
+- `catalog.js` lists every specialization, course and module. The home page and
+  `specialization/?id=…` render from it.
+- A module is a folder of items: a hub (`index.html`), lessons and a final quiz (one HTML file each, played by
+  `assets/lesson.js`), and a lab (`homework.ipynb` and `solution.ipynb`, built from `notebook.py`).
+- Plain HTML, CSS and JavaScript (`assets/`), no build step. GitHub Pages serves `main` as is
+  (`.nojekyll`), so a push to `main` is a deploy.
 
-## Add a lesson
+## Add a module
 
-1. Create `<lesson>/index.html`.
-2. Add an entry to `LESSONS` in the root `index.html` and a row to the table above.
+1. Create `modules/<slug>/index.html` and `modules/<slug>/notebook.py`.
+2. `pip install nbformat nbclient ipykernel`, then `python tools/notebooks.py check modules/<slug>`
+   to build both notebooks and run them.
+3. In `catalog.js`, set the module's `status: 'ready'` and add a `summary`.
