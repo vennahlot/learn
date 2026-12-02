@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Matrices move space · Learn</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/lesson.css">
+</head>
+<body data-module="vector-spaces" data-item="matrices">
+<script src="../../catalog.js"></script>
+<script src="../../assets/site.js"></script>
+<script src="../../assets/plane.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script>
+'use strict';
+const { C, mul } = Plane, { f, vec, eq, mat, plus, par } = Lesson;
+const I = [[1, 0], [0, 1]];
+const cols = (a, b) => [[a[0], b[0]], [a[1], b[1]]];
+const lerp = (A, B, t) => A.map((r, i) => r.map((x, j) => x + (B[i][j] - x) * t));
+const det = A => A[0][0] * A[1][1] - A[0][1] * A[1][0];
+const SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]];
+// Draw the plane moved by M, with the unit square and where î and ĵ land.
+function moved(g, M, { labels = true, square = true } = {}) {
+  g.grid({ M });
+  if (square) g.poly(SQUARE.map(p => mul(M, p)));
+  g.arrow(mul(M, [1, 0]), { color: C.blue, label: labels ? 'î' : null });
+  g.arrow(mul(M, [0, 1]), { color: C.orange, label: labels ? 'ĵ' : null });
+}
+const A1 = [[2, -1], [1, 1]];
+const thumb = M => g => moved(g, M, { labels: false, square: false });
+
+Lesson.run({
+  pages: [
+    { title: 'Moving every point at once', body: [
+      `<p>A <b>transformation</b> moves every point of the plane to a new point. The faint grid shows the plane before; the blue grid shows where it goes.</p>
+       <p>Slide t from 0 to 1 to watch one transformation happen.</p>`,
+      { plane: {
+        task: 'Slide t all the way to 1, and watch what the grid lines do.',
+        state: { t: 0 }, sliders: [{ key: 't', min: 0, max: 1, step: 0.05 }],
+        draw(g, s) { moved(g, lerp(I, A1, s.t)); },
+        goal: s => s.t === 1,
+        success: 'The grid lines stayed straight, stayed parallel and stayed evenly spaced, and the origin didn\'t move. A transformation with these properties is called <b>linear</b>, and linear transformations are exactly what matrices describe.' } },
+    ] },
+
+    { title: 'Spot the impostor', body: [
+      { choice: {
+        q: 'Three of these transformations are linear. Which one is <b>not</b>?',
+        options: [
+          { plane: thumb([[0, -1], [1, 0]]), why: 'A rotation: lines stay straight, parallel and evenly spaced, and the origin stays put. Linear.' },
+          { plane: thumb([[1, 1], [0, 1]]), why: 'A shear: the grid tilts, but lines stay straight, parallel and evenly spaced, and the origin stays put. Linear.' },
+          { plane: g => { g.grid({ shift: [1, 1] }); g.dot([1, 1], { color: C.blue }); }, correct: true,
+            why: 'The whole grid slid over, so the origin moved to (1, 1). A linear transformation always sends (0, 0) to (0, 0). Sliding is not linear.' },
+          { plane: thumb([[1.5, 0], [0, 0.5]]), why: 'A stretch along x and a squash along y. Lines stay parallel and evenly spaced: linear.' },
+        ] } },
+    ] },
+
+    { title: 'Two arrows decide everything', body: [
+      `<p>Here is the key fact. Because grid lines stay parallel and evenly spaced, the whole transformation is pinned down by where two arrows land: <span class="ci">î = (1, 0)</span> and <span class="cj">ĵ = (0, 1)</span>.</p>
+       <p>Drag their tips and the rest of the plane follows.</p>`,
+      { plane: {
+        task: 'Drag î and ĵ to rotate the plane a quarter turn counterclockwise.',
+        state: { i: [1, 0], j: [0, 1] }, handles: [{ key: 'i', color: C.blue }, { key: 'j', color: C.orange }],
+        draw(g, s) { moved(g, cols(s.i, s.j)); },
+        readout: s => `î lands on ${vec(s.i)} · ĵ lands on ${vec(s.j)}`,
+        goal: s => eq(s.i, [0, 1]) && eq(s.j, [-1, 0]),
+        success: 'A quarter turn sends î up to (0, 1) and ĵ left to (−1, 0). Every other point turned with them.' } },
+    ] },
+
+    { title: 'Writing it down: the matrix', body: [
+      `<p>Record where î lands as the first column and where ĵ lands as the second column. Those four numbers are the transformation's <b>matrix</b>. Nothing else is needed to describe it.</p>`,
+      { plane: {
+        task: `Make the shear ${mat([[1, 1], [0, 1]])}: î stays put and ĵ tips over to (1, 1).`,
+        state: { i: [1, 0], j: [0, 1] }, handles: [{ key: 'i', color: C.blue }, { key: 'j', color: C.orange }],
+        draw(g, s) { moved(g, cols(s.i, s.j)); },
+        readout: s => `A = ${mat(cols(s.i, s.j))}`,
+        goal: s => eq(s.i, [1, 0]) && eq(s.j, [1, 1]),
+        success: 'Every point slides sideways by its height: points on the x-axis stay, points one row up slide one step, and so on.' } },
+    ] },
+
+    { title: 'Read the matrix off the picture', body: [
+      { plane: { draw(g) { moved(g, [[2, 0], [1, 1]]); } } },
+      { choice: {
+        q: 'Which matrix moves the plane like this?',
+        options: [
+          { html: mat([[2, 1], [0, 1]]), why: 'This has (2, 1) as its first <i>row</i>. Where î lands goes in the first <i>column</i>.' },
+          { html: mat([[0, 2], [1, 1]]), why: 'This puts ĵ\'s landing spot first. The first column is always where î lands.' },
+          { html: mat([[2, 0], [1, 1]]), correct: true, why: 'First column (2, 1): where î lands. Second column (0, 1): where ĵ lands (it didn\'t move).' },
+          { html: mat([[2, 0], [0, 1]]), why: 'This sends î to (2, 0). In the picture î lands on (2, 1): it also moves up one.' },
+        ] } },
+    ] },
+
+    { title: 'Where does a vector land?', body: [
+      `<p>Take v = (2, 1) = 2·î + 1·ĵ. The grid moves evenly, so after the transformation v is still "2 steps along î, 1 step along ĵ", just along the <i>new</i> î and ĵ:</p>
+       <p style="text-align:center">A v = 2·(new î) + 1·(new ĵ)</p>
+       <p>So A v is a combination of A's columns, weighted by v's entries. This is the <b>column picture</b> of a matrix times a vector.</p>`,
+      { plane: {
+        task: `With A = ${mat(A1)}, drag the grey v so that A v lands on the star.`,
+        state: { v: [2, 1] }, handles: [{ key: 'v', color: C.gray }],
+        draw(g, s) {
+          const ci = mul(A1, [1, 0]), cj = mul(A1, [0, 1]), first = [s.v[0] * ci[0], s.v[0] * ci[1]], Av = mul(A1, s.v);
+          g.grid({ M: A1 });
+          g.star([1, 2]);
+          g.arrow(ci, { color: C.blue, w: 2 }); g.arrow(cj, { color: C.orange, w: 2 });
+          g.seg([0, 0], first, { color: C.blue, dash: true }); g.seg(first, Av, { color: C.orange, dash: true });
+          g.arrow(s.v, { color: C.gray, label: 'v', w: 2 });
+          g.arrow(Av, { label: 'A v' });
+        },
+        readout: s => `A v = ${f(s.v[0])}·<span class="ci">(2, 1)</span>${plus(s.v[1], '<span class="cj">(−1, 1)</span>')} = <b>${vec(mul(A1, s.v))}</b>`,
+        goal: s => eq(s.v, [1, 1]),
+        success: 'v = (1, 1): A v = 1·(2, 1) + 1·(−1, 1) = (1, 2). Grey is before, black is after.' } },
+    ] },
+
+    { title: 'Predict where it lands', body: [
+      { tap: {
+        q: `A = ${mat([[1, -1], [1, 2]])}. Tap where A·(2, 1) lands. The blue grid is the moved plane.`,
+        y: [-3, 5], answer: [1, 4],
+        draw(g, s) {
+          moved(g, [[1, -1], [1, 2]], { square: false });
+          g.arrow([2, 1], { color: C.gray, label: 'v', w: 2 });
+          if (s.shown) g.arrow([1, 4], { color: C.green, label: 'A v' });
+        },
+        mistakes: [
+          { when: p => eq(p, [2, 1]), say: 'That is where v started. Where does it go? 2 steps along the new î, then 1 along the new ĵ.' },
+          { when: p => eq(p, [3, 0]), say: 'That combines the <i>rows</i> of A. The weights go on the columns: 2·(1, 1) + 1·(−1, 2).' },
+          { when: p => eq(p, [-1, 5]), say: 'That is 1·(new î) + 2·(new ĵ). The first entry of v, 2, goes with î.' },
+        ],
+        hint: 'Walk 2 steps along the blue arrow, then 1 step along the orange arrow.',
+        why: 'A v = 2·(1, 1) + 1·(−1, 2) = (1, 4).' } },
+    ] },
+
+    { title: 'Computing by hand: the row picture', body: [
+      `<p>The column picture explains what A v means. To <i>compute</i> it by hand, the <b>row picture</b> is quicker: each entry of A v comes from one row of A, multiplied entry by entry with v and added up.</p>
+       <p style="text-align:center">${mat([['a', 'b'], ['c', 'd']])} (x, y) = (a·x + b·y, c·x + d·y)</p>
+       <p>Both pictures always give the same answer.</p>`,
+      { numbers: {
+        q: `A = ${mat([[3, 1], [-2, 4]])} and v = (1, 2). What is A v?`,
+        before: 'A v = (', fields: ['', ''], sep: ', ', after: ')',
+        answer: [5, 6],
+        mistakes: [{ when: v => eq(v, [-1, 9]), say: 'You combined the rows: 1·(3, 1) + 2·(−2, 4). The weights go on the columns: 1·(3, −2) + 2·(1, 4).' }],
+        hint: 'First entry: 3·1 + 1·2. Second entry: −2·1 + 4·2.',
+        why: 'Row picture: (3·1 + 1·2, −2·1 + 4·2) = (5, 6). Column picture agrees: 1·(3, −2) + 2·(1, 4) = (5, 6).' } },
+    ] },
+
+    { title: 'Matrix to picture', body: [
+      { choice: {
+        q: `Which picture shows A = ${mat([[1, 0], [0, -1]])}? Watch î (blue) and ĵ (orange).`,
+        options: [
+          { plane: thumb([[-1, 0], [0, -1]]), why: 'Both arrows flipped: î went to (−1, 0) too. That is a half turn, [[−1, 0], [0, −1]].' },
+          { plane: thumb([[1, 0], [0, -1]]), correct: true, why: 'î stays at (1, 0) and ĵ flips down to (0, −1): a mirror image across the x-axis.' },
+          { plane: thumb([[-1, 0], [0, 1]]), why: 'Here î flipped to (−1, 0) and ĵ stayed. That mirrors across the y-axis: [[−1, 0], [0, 1]].' },
+          { plane: thumb([[1, 1], [0, -1]]), why: 'ĵ lands on (1, −1) here, so the second column would be (1, −1).' },
+        ] } },
+    ] },
+
+    { title: 'Area, and squashing flat', body: [
+      `<p>The unit square (shaded) becomes a parallelogram. Its area tells you how much the transformation scales every area. For ${mat([['a', 'b'], ['c', 'd']])} it is <b>a·d − b·c</b>, called the <b>determinant</b>. A negative determinant means the plane got flipped over.</p>`,
+      { plane: {
+        task: 'Drag î or ĵ until the area is 0.',
+        state: { i: [2, 1], j: [-1, 1] }, handles: [{ key: 'i', color: C.blue }, { key: 'j', color: C.orange }],
+        draw(g, s) { moved(g, cols(s.i, s.j)); },
+        readout: s => { const M = cols(s.i, s.j); return `A = ${mat(M)} · area (det) = ${par(M[0][0])}·${par(M[1][1])} − ${par(M[0][1])}·${par(M[1][0])} = <b>${f(det(M))}</b>`; },
+        goal: s => det(cols(s.i, s.j)) === 0,
+        success: 'When î and ĵ land on one line, the whole plane is squashed onto that line and areas become 0. Its columns are dependent, as in lesson 2. Lesson 5 is about what such a matrix loses.' } },
+    ] },
+
+    { title: 'Matrices of any shape', body: [
+      `<p>Matrices needn't be square. A matrix with 2 rows and 3 columns sends 3D vectors to 2D ones: column j is where the j-th basis vector of 3D space lands, and the column picture works exactly as before.</p>
+       <p>A layer of a neural network computes precisely this, <b>y = W x</b>, with a weight matrix W of thousands of rows and columns.</p>`,
+      { numbers: {
+        q: `W = ${mat([[1, 0, 2], [0, 1, -1]])} and x = (1, 2, 3). What is W x?`,
+        before: 'W x = (', fields: ['', ''], sep: ', ', after: ')',
+        answer: [7, -1],
+        mistakes: [{ when: v => eq(v, [1, 2]), say: 'That uses only the first two columns. x has three entries, so all three columns get a weight.' }],
+        hint: 'Column picture: 1·(1, 0) + 2·(0, 1) + 3·(2, −1).',
+        why: '1·(1, 0) + 2·(0, 1) + 3·(2, −1) = (1 + 0 + 6, 0 + 2 − 3) = (7, −1).' } },
+    ] },
+  ],
+  recap: [
+    'A linear transformation keeps grid lines straight, parallel and evenly spaced, and keeps the origin fixed.',
+    'It is completely determined by where î and ĵ land. Those landing spots, as columns, are its matrix.',
+    'Column picture: A v is a combination of A\'s columns, weighted by the entries of v.',
+    'Row picture: each entry of A v is a row of A times v. Same answer, quicker by hand.',
+    'The determinant a·d − b·c is the factor by which areas scale; 0 means the plane is squashed flat.',
+  ],
+});
+</script>
+</body>
+</html>

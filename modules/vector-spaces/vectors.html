@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vectors: arrows you can add and stretch · Learn</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/lesson.css">
+</head>
+<body data-module="vector-spaces" data-item="vectors">
+<script src="../../catalog.js"></script>
+<script src="../../assets/site.js"></script>
+<script src="../../assets/plane.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script>
+'use strict';
+const { C } = Plane, { f, vec, eq, plus } = Lesson;
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+const sc = (c, v) => [c * v[0], c * v[1]];
+const U = [1, 2], V = [2, -1];   // the pair used for linear combinations
+
+Lesson.run({
+  pages: [
+    { title: 'Two ways to see a vector', body: [
+      `<p>A <b>vector</b> is an arrow that starts at the origin, where the axes cross. It is also a list of numbers: how far the arrow goes to the right, then how far up.</p>
+       <p>Drag the dot at the tip and watch the numbers follow.</p>`,
+      { plane: {
+        task: 'Drag the tip of v to (3, −2).',
+        state: { v: [2, 1] }, handles: [{ key: 'v' }],
+        draw(g, s) {
+          g.grid();
+          g.seg([0, 0], [s.v[0], 0], { dash: true });
+          g.seg([s.v[0], 0], s.v, { dash: true });
+          g.arrow(s.v, { label: `v = ${vec(s.v)}` });
+        },
+        goal: s => eq(s.v, [3, -2]),
+        success: 'That is (3, −2): 3 to the right, then 2 down. Negative numbers point left or down.' } },
+    ] },
+
+    { title: 'Find the arrow', body: [
+      `<p>The first number is always the horizontal step, the second the vertical step. So (1, 3) and (3, 1) are different arrows.</p>`,
+      { tap: {
+        q: 'Where does the vector (−4, 2) end? Tap the point.',
+        answer: [-4, 2],
+        draw(g, s) { g.grid(); if (s.shown) g.arrow([-4, 2], { color: C.green }); },
+        mistakes: [
+          { when: p => eq(p, [2, -4]), say: 'That is (2, −4): the numbers are swapped. The first number is the horizontal step.' },
+          { when: p => eq(p, [4, 2]), say: 'Check the sign of the first number: −4 means 4 steps to the <i>left</i>.' },
+          { when: p => eq(p, [-4, -2]), say: 'Check the sign of the second number: +2 means 2 steps <i>up</i>.' },
+        ],
+        hint: 'Start at the origin, go 4 to the left, then 2 up.',
+        why: '(−4, 2) means 4 steps left, then 2 steps up.' } },
+    ] },
+
+    { title: 'One arrow, one list', body: [
+      `<p>Every arrow from the origin matches exactly one list of numbers, and every list matches exactly one arrow. That is why we can switch freely between the picture and the numbers.</p>`,
+      { choice: {
+        q: 'Which picture shows the vector (−1, 3)?',
+        options: [
+          { plane: g => { g.grid(); g.arrow([3, -1]); }, why: 'This arrow goes 3 right and 1 down. It is (3, −1): the numbers are swapped.' },
+          { plane: g => { g.grid(); g.arrow([1, 3]); }, why: 'This arrow goes 1 to the <i>right</i>, so it is (1, 3). The −1 means one step left.' },
+          { plane: g => { g.grid(); g.arrow([-1, 3]); }, correct: true, why: 'One step left, three up: (−1, 3).' },
+          { plane: g => { g.grid(); g.arrow([-1, -3]); }, why: 'This arrow goes <i>down</i>, so it is (−1, −3).' },
+        ] } },
+    ] },
+
+    { title: 'Adding vectors: tip to tail', body: [
+      `<p>To add u and v, walk along u, then from where you stopped, walk along v. Where you end up is <b>u + v</b>.</p>
+       <p>In numbers it is simpler still: add the matching entries. (1, 2) + (3, −1) = (1 + 3, 2 − 1) = (4, 1).</p>`,
+      { plane: {
+        task: 'Drag the tips of u and v so that u + v lands on the star.',
+        state: { u: [1, 2], v: [3, -1] }, handles: [{ key: 'u', color: C.blue }, { key: 'v', color: C.orange }],
+        draw(g, s) {
+          const w = add(s.u, s.v);
+          g.grid();
+          g.star([-2, 3]);
+          g.arrow(w, { from: s.u, color: C.orange, dash: true, w: 2 });
+          g.arrow(s.u, { color: C.blue, label: 'u' });
+          g.arrow(s.v, { color: C.orange, label: 'v' });
+          g.arrow(w, { label: 'u + v' });
+        },
+        readout: s => `u + v = ${vec(s.u)} + ${vec(s.v)} = <b>${vec(add(s.u, s.v))}</b>`,
+        goal: s => eq(add(s.u, s.v), [-2, 3]),
+        success: 'Many pairs work: a trip to the star can be split into two legs in endless ways.' } },
+    ] },
+
+    { title: 'Add by hand', body: [
+      `<p>No picture needed: add the first entries together, then the second entries.</p>`,
+      { numbers: {
+        q: 'u = (2, −1) and v = (−3, 4). What is u + v?',
+        before: 'u + v = (', fields: ['', ''], sep: ', ', after: ')',
+        answer: [-1, 3],
+        mistakes: [{ when: v => eq(v, [5, 3]), say: 'Look at the first entry again: 2 + (−3) is 2 − 3.' }],
+        hint: 'First entries: 2 + (−3). Second entries: −1 + 4.',
+        why: '(2 + (−3), −1 + 4) = (−1, 3).' } },
+    ] },
+
+    { title: 'Does the order matter?', body: [
+      `<p>Here are two trips: u then v (solid), and v then u (dashed). Drag u and v around and watch where each trip ends.</p>`,
+      { plane: {
+        state: { u: [1, 2], v: [3, -1] }, handles: [{ key: 'u', color: C.blue }, { key: 'v', color: C.orange }],
+        draw(g, s) {
+          const w = add(s.u, s.v);
+          g.grid();
+          g.poly([[0, 0], s.u, w, s.v], { fill: 'rgba(17,24,39,.05)' });
+          g.arrow(w, { from: s.u, color: C.orange, w: 2 });
+          g.arrow(w, { from: s.v, color: C.blue, dash: true, w: 2 });
+          g.arrow(s.v, { color: C.orange, dash: true, label: 'v' });
+          g.arrow(s.u, { color: C.blue, label: 'u' });
+          g.dot(w);
+        } } },
+      { choice: {
+        q: 'The two trips always end at the same point. Why?',
+        options: [
+          { html: 'u and v always have the same length.', why: 'They don\'t have to. Drag one of them much longer: the trips still meet.' },
+          { html: 'Vectors add entry by entry, and adding numbers doesn\'t depend on order.', correct: true,
+            why: 'Each entry of u + v is an ordinary sum, like 1 + 3, and 1 + 3 = 3 + 1. So u + v = v + u. In the picture, the two trips are opposite sides of a parallelogram.' },
+          { html: 'It only works when u and v are perpendicular.', why: 'Try a pair that isn\'t, like u = (1, 2) and v = (3, 0). The trips still meet.' },
+        ] } },
+    ] },
+
+    { title: 'Scaling: stretch, shrink, flip', body: [
+      `<p>Multiplying a vector by a number c, called a <b>scalar</b>, multiplies every entry: c·(2, 1) = (2c, c). The arrow stretches by c. A negative c flips it to point the opposite way.</p>`,
+      { plane: {
+        task: 'Set c so the arrow points the opposite way and is twice as long as v.',
+        state: { c: 1 }, sliders: [{ key: 'c', min: -3, max: 3, step: 0.5 }],
+        draw(g, s) {
+          g.grid();
+          g.arrow([2, 1], { color: C.orange, w: 5, opacity: 0.35 });
+          g.arrow(sc(s.c, [2, 1]), { label: `${f(s.c)}·v` });
+        },
+        readout: s => `${f(s.c)}·(2, 1) = <b>${vec(sc(s.c, [2, 1]))}</b>`,
+        goal: s => s.c === -2,
+        success: 'c = −2: the minus sign flips it and the 2 doubles it. (And c = 0 shrinks any vector to the zero vector, (0, 0).)' } },
+    ] },
+
+    { title: 'Predict the scaled arrow', body: [
+      { tap: {
+        q: 'Here is v = (2, −1). Tap where −1.5·v ends. (Points snap to half steps.)',
+        tapSnap: 0.5, answer: [-3, 1.5],
+        draw(g, s) {
+          g.grid();
+          g.arrow([2, -1], { color: C.orange, label: 'v' });
+          if (s.shown) g.arrow([-3, 1.5], { color: C.green, label: '−1.5·v' });
+        },
+        mistakes: [
+          { when: p => eq(p, [3, -1.5]), say: 'That is 1.5·v. The minus sign flips the arrow to the other side of the origin.' },
+          { when: p => eq(p, [-2, 1]), say: 'That is −v: the right direction. Now make it 1.5 times as long.' },
+          { when: p => eq(p, [-3, -1.5]) || eq(p, [3, 1.5]), say: 'Scaling multiplies <i>both</i> entries by −1.5, so both signs flip.' },
+        ],
+        hint: 'Multiply each entry of (2, −1) by −1.5.',
+        why: '−1.5·(2, −1) = (−3, 1.5): flipped, and 1.5 times as long.' } },
+    ] },
+
+    { title: 'All the multiples of one vector', body: [
+      `<p>Slide c through every value and the tip of c·v sweeps out a whole line through the origin. Every point on that line is some multiple of v; no point off it is.</p>`,
+      { plane: {
+        state: { c: 1.5 }, sliders: [{ key: 'c', min: -2, max: 2, step: 0.25 }],
+        draw(g, s) {
+          g.grid();
+          g.line([2, 1], { color: C.gray, dash: true });
+          g.arrow(sc(s.c, [2, 1]), { label: `${f(s.c)}·v` });
+        },
+        readout: s => `${f(s.c)}·(2, 1) = ${vec(sc(s.c, [2, 1]))}` } },
+      { choice: {
+        q: 'Which point is <b>not</b> a multiple of v = (2, 1)?',
+        options: [
+          { html: '(−2, −1)', why: 'c = −1 gives (−2, −1), so it is a multiple.' },
+          { html: '(1, 0.5)', why: 'c = 0.5 gives (1, 0.5), so it is a multiple.' },
+          { html: '(3, 1)', correct: true, why: 'To get x = 3 you need c = 1.5, but then y = 1.5, not 1. No single c works, so (3, 1) is off the line.' },
+          { html: '(0, 0)', why: 'c = 0 gives (0, 0). The zero vector is a multiple of every vector.' },
+        ] } },
+    ] },
+
+    { title: 'Both at once: linear combinations', body: [
+      `<p>Now scale two vectors and add them: <b>a·u + b·v</b>. This is a <b>linear combination</b> of u and v. It is the most important construction in this course: almost everything later is built from it.</p>`,
+      { plane: {
+        task: 'u = (1, 2) and v = (2, −1). Find a and b so that a·u + b·v reaches the star.',
+        state: { a: 1, b: 0 },
+        sliders: [{ key: 'a', min: -3, max: 3, step: 0.5 }, { key: 'b', min: -3, max: 3, step: 0.5 }],
+        draw(g, s) {
+          const au = sc(s.a, U), w = add(au, sc(s.b, V));
+          g.grid();
+          g.star([4, 3]);
+          g.arrow(U, { color: C.blue, opacity: 0.35, label: 'u' });
+          g.arrow(V, { color: C.orange, opacity: 0.35, label: 'v' });
+          g.arrow(au, { color: C.blue });
+          g.arrow(w, { from: au, color: C.orange });
+          g.dot(w);
+        },
+        readout: s => `${f(s.a)}·(1, 2)${plus(s.b, '(2, −1)')} = <b>${vec(add(sc(s.a, U), sc(s.b, V)))}</b>`,
+        goal: s => eq(add(sc(s.a, U), sc(s.b, V)), [4, 3]),
+        success: '2·(1, 2) + 1·(2, −1) = (2 + 2, 4 − 1) = (4, 3). Blue leg: a·u. Orange leg: b·v.' } },
+    ] },
+
+    { title: 'How far can combinations reach?', body: [
+      `<p>The sliders moved in steps of 0.5, but a and b can be any numbers at all, like 0.37 or −2.81.</p>`,
+      { choice: {
+        q: 'With u = (1, 2) and v = (2, −1), which points can a·u + b·v reach, using every possible a and b?',
+        options: [
+          { html: 'Only points on one line through the origin.', why: 'That happens when u and v lie on the same line, one a multiple of the other. These two point in different directions.' },
+          { html: 'Every point in the plane.', correct: true, why: 'u and v point in different directions, so a steers along one and b along the other, and together they reach anywhere. The next lesson gives this a name: u and v <b>span</b> the plane.' },
+          { html: 'Only points whose coordinates are whole or half numbers.', why: 'That was only the slider steps. With a and b free to be any numbers, the reachable points fill the plane.' },
+        ] } },
+    ] },
+
+    { title: 'Beyond two dimensions', body: [
+      `<p>Nothing here needed two dimensions. A vector can have 3 entries, or 4,096. A language model represents each piece of text as a vector of a few thousand numbers, and adds and scales them exactly as you just did: entry by entry.</p>
+       <p>We can't draw those arrows, but the rules are the same.</p>`,
+      { numbers: {
+        q: 'Compute (1, 0, 2, 5) + 2·(3, 1, −2, 0).',
+        before: '(', fields: ['', '', '', ''], sep: ', ', after: ')',
+        answer: [7, 2, -2, 5],
+        mistakes: [{ when: v => eq(v, [4, 1, 0, 5]), say: 'You added without scaling. First multiply (3, 1, −2, 0) by 2.' }],
+        hint: 'First 2·(3, 1, −2, 0) = (6, 2, −4, 0). Then add entry by entry.',
+        why: '2·(3, 1, −2, 0) = (6, 2, −4, 0), and (1, 0, 2, 5) + (6, 2, −4, 0) = (7, 2, −2, 5).' } },
+    ] },
+  ],
+  recap: [
+    'A vector is both an arrow from the origin and a list of numbers.',
+    'Add vectors tip to tail, or entry by entry. The order doesn\'t matter.',
+    'Scaling by c multiplies every entry: it stretches, shrinks, or (when c is negative) flips the arrow.',
+    'The multiples of one vector form a line through the origin.',
+    'a·u + b·v is a linear combination. Next lesson: exactly which points combinations can reach.',
+  ],
+});
+</script>
+</body>
+</html>

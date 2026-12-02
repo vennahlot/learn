@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Span, basis and coordinates · Learn</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/lesson.css">
+</head>
+<body data-module="vector-spaces" data-item="span">
+<script src="../../catalog.js"></script>
+<script src="../../assets/site.js"></script>
+<script src="../../assets/plane.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script>
+'use strict';
+const { C } = Plane, { f, vec, eq, plus } = Lesson;
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+const sc = (c, v) => [c * v[0], c * v[1]];
+const cross = (u, v) => u[0] * v[1] - u[1] * v[0];          // 0 exactly when u and v lie on one line
+const zero = v => v[0] === 0 && v[1] === 0;
+const cols = (a, b) => [[a[0], b[0]], [a[1], b[1]]];         // the matrix with columns a and b
+// Numbers like 1/3 read better as fractions.
+const fr = x => { for (const d of [1, 2, 3, 4, 6]) { const n = Math.round(x * d); if (Math.abs(n / d - x) < 1e-9) return d === 1 ? f(n) : `${n < 0 ? '−' : ''}${Math.abs(n)}/${d}`; } return f(x); };
+
+Lesson.run({
+  pages: [
+    { title: 'The span of one vector', body: [
+      `<p>Last lesson ended with a question: which points can linear combinations reach? The set of every point you can reach is called the <b>span</b>.</p>
+       <p>Start with a single vector u. Its only combinations are its multiples c·u, so its span is the line through u, drawn dashed.</p>`,
+      { plane: {
+        task: 'Drag u so that its span passes through the star.',
+        state: { u: [1, 2] }, handles: [{ key: 'u', color: C.blue }],
+        draw(g, s) {
+          g.grid();
+          g.star([3, -1.5]);
+          if (!zero(s.u)) g.line(s.u, { color: C.blue, dash: true, w: 1.5 });
+          g.arrow(s.u, { color: C.blue, label: 'u' });
+        },
+        readout: s => zero(s.u) ? 'span of u: just the origin' : `span of u: every c·${vec(s.u)}`,
+        goal: s => !zero(s.u) && cross(s.u, [3, -1.5]) === 0,
+        success: 'The star is (3, −1.5) = 1.5·(2, −1). Pointing u the opposite way, at (−2, 1), works too: a span runs in both directions.' } },
+    ] },
+
+    { title: 'A vector with no direction', body: [
+      { choice: {
+        q: 'What is the span of the zero vector (0, 0) on its own?',
+        options: [
+          { html: 'A line through the origin.', why: 'A line needs a direction to stretch along, and (0, 0) has none: c·(0, 0) is (0, 0) for every c.' },
+          { html: 'Nothing: the span is empty.', why: 'c·(0, 0) = (0, 0) for any c, so the origin is always in the span. A span is never empty.' },
+          { html: 'Just the origin.', correct: true, why: 'Every multiple c·(0, 0) is (0, 0), so the span is a single point: the origin.' },
+        ] } },
+    ] },
+
+    { title: 'The span of two vectors', body: [
+      `<p>With two vectors, the span is every a·u + b·v. The tilted grid marks the combinations with whole-number a and b; the shading shows everything reachable.</p>`,
+      { plane: {
+        task: 'Drag v until u and v span only a line.',
+        state: { u: [2, 1], v: [-1, 1] }, handles: [{ key: 'u', color: C.blue }, { key: 'v', color: C.orange }],
+        draw(g, s) {
+          if (cross(s.u, s.v)) { g.shade(); g.grid({ M: cols(s.u, s.v) }); }
+          else { g.grid(); const d = zero(s.u) ? s.v : s.u; if (!zero(d)) g.line(d, { color: C.ink, w: 3, opacity: 0.25 }); }
+          g.arrow(s.u, { color: C.blue, label: 'u' });
+          g.arrow(s.v, { color: C.orange, label: 'v' });
+        },
+        readout: s => 'span: ' + (cross(s.u, s.v) ? '<b>the whole plane</b>' : zero(s.u) && zero(s.v) ? '<b>just the origin</b>' : '<b>a line</b>'),
+        goal: s => cross(s.u, s.v) === 0 && !(zero(s.u) && zero(s.v)),
+        success: 'Now v lies on u\'s line, so every a·u + b·v stays on that line too. v adds nothing new, and the span collapses from the whole plane to a line.' } },
+    ] },
+
+    { title: 'Spot the collapse', body: [
+      { choice: {
+        q: 'u = (1, 2) and v = (−2, −4). What is their span?',
+        options: [
+          { html: 'The whole plane.', why: 'Look closer: v = −2·u. Two vectors on the same line can\'t leave it.' },
+          { html: 'Two separate lines, one through each vector.', why: 'u and v are on the same line (v = −2·u). And a span is never just a pair of lines: if the vectors pointed different ways, combinations would fill in everything between.' },
+          { html: 'The line through the origin and (1, 2).', correct: true, why: 'v = −2·(1, 2), so v lies on u\'s line, and every a·u + b·v = (a − 2b)·u is a multiple of u.' },
+        ] } },
+    ] },
+
+    { title: 'A third vector adds nothing', body: [
+      `<p>Now u and v span the whole plane. Add a third vector w. Can it reach anything new? Drag w anywhere: the readout always finds a recipe for w that uses only u and v.</p>`,
+      { plane: {
+        task: 'Drag w to (1, 2) and read its recipe.',
+        state: { w: [3, -1] }, handles: [{ key: 'w', color: C.purple }],
+        draw(g, s) {
+          const u = [2, 1], v = [-1, 1], a = (s.w[0] + s.w[1]) / 3, b = (2 * s.w[1] - s.w[0]) / 3;
+          g.grid({ M: cols(u, v) });
+          g.seg([0, 0], sc(a, u), { dash: true }); g.seg(sc(a, u), s.w, { dash: true });
+          g.arrow(u, { color: C.blue, label: 'u' });
+          g.arrow(v, { color: C.orange, label: 'v' });
+          g.arrow(s.w, { color: C.purple, label: 'w' });
+        },
+        readout: s => { const b = (2 * s.w[1] - s.w[0]) / 3; return `w = ${fr((s.w[0] + s.w[1]) / 3)}·u ${b < 0 ? '−' : '+'} ${fr(Math.abs(b))}·v`; },
+        goal: s => eq(s.w, [1, 2]),
+        success: 'w = 1·u + 1·v. Since w is already a combination of u and v, adding it doesn\'t enlarge the span. Vectors like this are <b>linearly dependent</b>: at least one of them is redundant. Vectors with no redundant member are <b>linearly independent</b>.' } },
+    ] },
+
+    { title: 'How many can be independent?', body: [
+      { choice: {
+        q: 'Can three vectors in the plane be linearly independent?',
+        options: [
+          { html: 'Yes, if they point in three different directions.', why: 'Even then, the first two already span the plane, so the third is a combination of them. You just saw it: w always had a recipe.' },
+          { html: 'Only if one of them is the zero vector.', why: 'The zero vector makes a set dependent, never independent: 0 = 0·u + 0·v is a recipe for it.' },
+          { html: 'No. In the plane, any three vectors are dependent.', correct: true, why: 'Two independent vectors already span the whole plane, so any third vector is a combination of them. The plane has room for at most two independent directions.' },
+        ] } },
+    ] },
+
+    { title: 'A basis', body: [
+      `<p>A <b>basis</b> is a set of vectors that</p>
+       <ul><li><b>spans</b> the space: combinations reach everywhere, and</li>
+       <li>is <b>independent</b>: no member is redundant.</li></ul>
+       <p>Enough vectors, and no spares.</p>`,
+      { choice: {
+        q: 'Which of these is a basis for the plane?',
+        options: [
+          { plane: g => { g.grid(); g.arrow([2, 1], { color: C.blue }); g.arrow([-3, -1.5], { color: C.orange }); },
+            why: 'These two lie on one line, so they only span that line.' },
+          { plane: g => { g.grid(); g.arrow([2, 3], { color: C.blue }); },
+            why: 'One vector only spans a line.' },
+          { plane: g => { g.grid(); g.arrow([3, 0], { color: C.blue }); g.arrow([0, 3], { color: C.orange }); g.arrow([2, 2], { color: C.purple }); },
+            why: 'These span the plane, but one of the three is redundant: (2, 2) is a combination of the other two. A basis has no spares.' },
+          { plane: g => { g.grid(); g.arrow([3, 1], { color: C.blue }); g.arrow([1, 2], { color: C.orange }); }, correct: true,
+            why: 'They point in different directions, so they are independent, and together they reach the whole plane. That makes them a basis.' },
+        ] } },
+    ] },
+
+    { title: 'Coordinates in a basis', body: [
+      `<p>Pick a basis b₁, b₂. Every point then has exactly one recipe a·b₁ + b·b₂. The weights (a, b) are the point's <b>coordinates in that basis</b>. The tilted grid is the basis's own graph paper.</p>`,
+      { plane: {
+        task: 'The star is at (2, 1). Find its coordinates in the basis b₁ = (1, 1), b₂ = (−1, 1).',
+        state: { a: 1, b: 0 },
+        sliders: [{ key: 'a', min: -3, max: 3, step: 0.5 }, { key: 'b', min: -3, max: 3, step: 0.5 }],
+        draw(g, s) {
+          const b1 = [1, 1], b2 = [-1, 1], p = add(sc(s.a, b1), sc(s.b, b2));
+          g.grid({ M: cols(b1, b2) });
+          g.star([2, 1]);
+          g.arrow(sc(s.a, b1), { color: C.blue, w: 2 });
+          g.arrow(p, { from: sc(s.a, b1), color: C.orange, w: 2 });
+          g.arrow(b1, { color: C.blue, label: 'b₁' });
+          g.arrow(b2, { color: C.orange, label: 'b₂' });
+          g.dot(p);
+        },
+        readout: s => `${f(s.a)}·b₁${plus(s.b, 'b₂')} = <b>${vec(add(sc(s.a, [1, 1]), sc(s.b, [-1, 1])))}</b>`,
+        goal: s => s.a === 1.5 && s.b === -0.5,
+        success: 'In the usual coordinates the star is (2, 1). In this basis it is (1.5, −0.5). Same point, different coordinates: coordinates only mean something once you say which basis.' } },
+    ] },
+
+    { title: 'From coordinates to a point', body: [
+      { tap: {
+        q: 'In the basis b₁ = (2, 0), b₂ = (1, 1), a point has coordinates (1, 2). Tap that point.',
+        answer: [4, 2],
+        draw(g, s) {
+          g.grid({ M: cols([2, 0], [1, 1]) });
+          g.arrow([2, 0], { color: C.blue, label: 'b₁' });
+          g.arrow([1, 1], { color: C.orange, label: 'b₂' });
+          if (s.shown) { g.seg([0, 0], [2, 0], { color: C.green, dash: true }); g.arrow([4, 2], { from: [2, 0], color: C.green }); }
+        },
+        mistakes: [
+          { when: p => eq(p, [1, 2]), say: 'That point has coordinates (1, 2) in the <i>usual</i> basis. Here (1, 2) means 1·b₁ + 2·b₂.' },
+          { when: p => eq(p, [5, 1]), say: 'That is 2·b₁ + 1·b₂. The first coordinate goes with b₁.' },
+        ],
+        hint: 'Walk 1 step along b₁, then 2 steps along b₂.',
+        why: '1·(2, 0) + 2·(1, 1) = (4, 2).' } },
+    ] },
+
+    { title: 'Computing coordinates', body: [
+      `<p>Why is the recipe unique? If a point had two different recipes, subtracting one from the other would give a recipe for (0, 0) with weights that aren't all zero, and then one basis vector would be a combination of the others. Independence rules that out.</p>
+       <p>To find coordinates by hand, write the recipe out and match each entry.</p>`,
+      { numbers: {
+        q: 'Find the coordinates of (5, 1) in the basis b₁ = (1, 1), b₂ = (1, −1).',
+        before: '(5, 1) = ', fields: ['', ''], sep: '·b₁ + ', after: '·b₂',
+        answer: [3, 2],
+        mistakes: [
+          { when: v => eq(v, [5, 1]), say: 'Those are the usual coordinates. Check: 5·(1, 1) + 1·(1, −1) = (6, 4), not (5, 1).' },
+          { when: v => eq(v, [2, 3]), say: 'Swapped: check 2·(1, 1) + 3·(1, −1) = (5, −1).' },
+        ],
+        hint: 'a·(1, 1) + b·(1, −1) = (a + b, a − b). So a + b = 5 and a − b = 1.',
+        why: 'a + b = 5 and a − b = 1 give a = 3, b = 2. Check: 3·(1, 1) + 2·(1, −1) = (5, 1).' } },
+    ] },
+
+    { title: 'Dimension', body: [
+      `<p>Every basis of the plane has exactly 2 vectors, never more (there would be a spare) and never fewer (they couldn't span). That number is the <b>dimension</b> of the space.</p>
+       <p>The vectors a language model uses, with 4,096 entries, live in a space of dimension 4,096: you need 4,096 independent directions to reach all of it.</p>`,
+      { choice: {
+        q: 'How many vectors are in a basis of 3D space?',
+        options: [
+          { html: '2', why: 'Two vectors span at most a plane. A third direction, out of that plane, is never reached.' },
+          { html: '3', correct: true, why: 'For example (1, 0, 0), (0, 1, 0), (0, 0, 1). Every basis of 3D space has exactly three vectors: its dimension is 3.' },
+          { html: '4', why: 'Four vectors in 3D are always dependent: one of them is a combination of the others.' },
+          { html: 'It depends on which basis you choose.', why: 'Different bases contain different vectors, but always the same <i>number</i> of them. That is what makes dimension well defined.' },
+        ] } },
+    ] },
+  ],
+  recap: [
+    'The span of some vectors is every point their linear combinations reach.',
+    'One nonzero vector spans a line; two vectors on different lines span the plane.',
+    'Vectors are linearly dependent when one is a combination of the others: it adds nothing to the span.',
+    'A basis spans the space with no spare vectors. Its size is the dimension.',
+    'Coordinates are the weights of a point\'s unique recipe in a basis. Change the basis, and the coordinates change.',
+  ],
+});
+</script>
+</body>
+</html>

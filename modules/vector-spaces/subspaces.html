@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Column space, null space and rank · Learn</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/lesson.css">
+</head>
+<body data-module="vector-spaces" data-item="subspaces">
+<script src="../../catalog.js"></script>
+<script src="../../assets/site.js"></script>
+<script src="../../assets/plane.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script>
+'use strict';
+const { C, mul } = Plane, { f, vec, eq, mat, plus } = Lesson;
+const I = [[1, 0], [0, 1]];
+const cols = (a, b) => [[a[0], b[0]], [a[1], b[1]]];
+const lerp = (A, B, t) => A.map((r, i) => r.map((x, j) => x + (B[i][j] - x) * t));
+const zero = v => v[0] === 0 && v[1] === 0;
+const cross = (u, v) => u[0] * v[1] - u[1] * v[0];
+const rank = (i, j) => cross(i, j) ? 2 : zero(i) && zero(j) ? 0 : 1;
+const F = [[2, 1], [1, 0.5]];            // columns (2, 1) and (1, 0.5): on one line
+function moved(g, M, { labels = true } = {}) {
+  g.grid({ M });
+  g.arrow(mul(M, [1, 0]), { color: C.blue, label: labels ? 'î' : null });
+  g.arrow(mul(M, [0, 1]), { color: C.orange, label: labels ? 'ĵ' : null });
+}
+
+Lesson.run({
+  pages: [
+    { title: 'When the plane gets squashed', body: [
+      `<p>Lesson 3 ended with a matrix whose determinant was 0. Here is one: A = ${mat(F)}. Its columns, (2, 1) and (1, 0.5), point along the same line.</p>`,
+      { plane: {
+        task: 'Slide t to 1 and watch where the plane goes.',
+        state: { t: 0 }, sliders: [{ key: 't', min: 0, max: 1, step: 0.05 }],
+        draw(g, s) { moved(g, lerp(I, F, s.t)); },
+        goal: s => s.t === 1,
+        success: 'The entire plane lands on one line. A 2D input space, squeezed into a 1D output. Something is lost, and this lesson is about exactly what.' } },
+    ] },
+
+    { title: 'Every output lies on the line', body: [
+      `<p>Every output A v is a combination of A's columns, so the set of all outputs is the span of the columns. It is called the <b>column space</b>. For this A it is the line through (2, 1).</p>`,
+      { plane: {
+        task: 'Drag the grey input v so that A v lands on the star.',
+        state: { v: [1, -1] }, handles: [{ key: 'v', color: C.gray }],
+        draw(g, s) {
+          g.grid();
+          g.line([2, 1], { color: C.blue, w: 3, opacity: 0.3 });
+          g.text([-4.8, -2.4], 'column space', { color: C.blue, dy: 18, weight: 400 });
+          g.star([4, 2]);
+          g.arrow(s.v, { color: C.gray, label: 'v', w: 2 });
+          g.arrow(mul(F, s.v), { label: 'A v' });
+        },
+        readout: s => `A v = ${f(s.v[0])}·(2, 1)${plus(s.v[1], '(1, 0.5)')} = <b>${vec(mul(F, s.v))}</b>`,
+        goal: s => eq(mul(F, s.v), [4, 2]),
+        success: 'Now try a few more: (2, 0), (1, 2) and (3, −2) all land on the star. Different inputs, same output. Once two inputs collide, no one can tell from the output which one you started with.' } },
+    ] },
+
+    { title: 'Off the line', body: [
+      { choice: {
+        q: `With the same A = ${mat(F)}, is there any v with A v = (1, 2)?`,
+        options: [
+          { html: 'Yes: v = (1, 2).', why: 'Check it: A·(1, 2) = 1·(2, 1) + 2·(1, 0.5) = (4, 2), not (1, 2).' },
+          { html: 'Yes, if v is large enough.', why: 'Making v larger slides A v further along the same line. It never leaves the line.' },
+          { html: 'No: (1, 2) is not in the column space.', correct: true, why: 'Every output is a multiple of (2, 1), and (1, 2) isn\'t one. So the equation A v = (1, 2) has <b>no solution</b>. "Is b in the column space?" is the same question as "can A v = b be solved?"' },
+        ] } },
+    ] },
+
+    { title: 'Rank', body: [
+      `<p>The dimension of the column space is the <b>rank</b> of the matrix: how many dimensions survive. A 2×2 matrix has rank 2 (the whole plane), 1 (a line) or 0 (everything goes to the origin).</p>`,
+      { choice: {
+        q: 'Which matrix has rank 1?',
+        options: [
+          { plane: g => moved(g, [[1, 2], [3, 4]], { labels: false }), html: mat([[1, 2], [3, 4]]), why: 'Its columns (1, 3) and (2, 4) point in different directions, so they span the plane: rank 2.' },
+          { plane: g => moved(g, [[1, 2], [2, 4]], { labels: false }), html: mat([[1, 2], [2, 4]]), correct: true, why: 'The second column (2, 4) is twice the first, (1, 2). The column space is one line: rank 1.' },
+          { plane: g => moved(g, [[0, 0], [0, 0]], { labels: false }), html: mat([[0, 0], [0, 0]]), why: 'Everything goes to the origin. The column space is a single point: rank 0.' },
+          { plane: g => moved(g, [[2, 0], [0, 3]], { labels: false }), html: mat([[2, 0], [0, 3]]), why: 'A stretch: î and ĵ still point in different directions. Rank 2.' },
+        ] } },
+    ] },
+
+    { title: 'What gets flattened', body: [
+      `<p>Back to A = ${mat(F)}. Some inputs are squashed all the way to the origin.</p>`,
+      { plane: {
+        task: 'Drag v (not at the origin) so that A v = (0, 0).',
+        state: { v: [2, 1] }, handles: [{ key: 'v', color: C.gray }],
+        draw(g, s) {
+          const Av = mul(F, s.v), hit = !zero(s.v) && zero(Av);
+          g.grid();
+          g.line([2, 1], { color: C.blue, w: 3, opacity: 0.3 });
+          if (hit) g.line([1, -2], { color: C.purple, dash: true, w: 2 });
+          g.arrow(s.v, { color: hit ? C.purple : C.gray, label: 'v', w: 2 });
+          g.arrow(Av, { label: zero(Av) ? null : 'A v' });
+          g.dot([0, 0]);
+        },
+        readout: s => `A v = <b>${vec(mul(F, s.v))}</b>`,
+        goal: s => !zero(s.v) && zero(mul(F, s.v)),
+        success: 'A·(1, −2) = 1·(2, 1) − 2·(1, 0.5) = (0, 0). Every multiple of it, like (−1, 2) or (2, −4), lands on 0 too: the purple dashed line. This set is the <b>null space</b>: every input the matrix sends to zero.' } },
+    ] },
+
+    { title: 'Subspaces', body: [
+      `<p>The column space and the null space are both <b>subspaces</b>: sets of vectors that contain 0 and stay closed under adding and scaling. If x and y are in the set, so are x + y and c·x.</p>
+       <p>In the plane, the subspaces are the origin alone, lines through the origin, and the whole plane.</p>`,
+      { choice: {
+        q: 'Which of these sets is a subspace of the plane?',
+        options: [
+          { plane: g => { g.grid(); g.seg([-4, -3], [3, 4], { color: C.purple, w: 3 }); }, why: 'This line, y = x + 1, misses the origin. Every subspace contains 0 (take c = 0 in c·x).' },
+          { plane: g => { g.grid(); g.poly([[0, 0], [4, 0], [4, 4], [0, 4]], { fill: 'rgba(124,58,237,.25)' }); }, why: 'The corner where x ≥ 0 and y ≥ 0 isn\'t closed under scaling: (1, 1) is in it, but −1·(1, 1) = (−1, −1) is not.' },
+          { plane: g => { g.grid(); g.line([1, 0], { color: C.purple, w: 3 }); g.line([0, 1], { color: C.purple, w: 3 }); }, why: 'The two axes together aren\'t closed under adding: (1, 0) + (0, 1) = (1, 1) is on neither axis.' },
+          { plane: g => { g.grid(); g.line([1, -2], { color: C.purple, w: 3 }); }, correct: true, why: 'A line through the origin: adding two points on it, or scaling one, stays on it. (This one is the null space from the last page.)' },
+        ] } },
+    ] },
+
+    { title: 'Why the null space is a subspace', body: [
+      { choice: {
+        q: 'Suppose A x = 0 and A y = 0. What is A(x + y)?',
+        options: [
+          { html: '0', correct: true, why: 'A is linear, so A(x + y) = A x + A y = 0 + 0 = 0. Likewise A(c·x) = c·A x = 0. So sums and multiples of null-space vectors stay in the null space.' },
+          { html: 'A x + A y + x + y', why: 'Linearity says A(x + y) = A x + A y, with no extra terms.' },
+          { html: 'It depends on x and y.', why: 'It doesn\'t: linearity gives A(x + y) = A x + A y, and both are 0.' },
+        ] } },
+    ] },
+
+    { title: 'Rank + nullity', body: [
+      `<p>Each input dimension either survives into the column space or is flattened into the null space. The dimension of the null space is the <b>nullity</b>, and for an n-column matrix:</p>
+       <p style="text-align:center"><b>rank + nullity = n</b></p>
+       <p>Drag î and ĵ to build different matrices and watch the two subspaces trade off. Blue: column space. Purple, dashed: null space.</p>`,
+      { plane: {
+        task: 'Make a rank-1 matrix whose null space is the x-axis.',
+        state: { i: [2, 1], j: [-1, 1] }, handles: [{ key: 'i', color: C.blue }, { key: 'j', color: C.orange }],
+        draw(g, s) {
+          const r = rank(s.i, s.j);
+          if (r === 2) { g.shade(); g.grid({ M: cols(s.i, s.j) }); }
+          else if (r === 1) {
+            g.grid();
+            g.line(zero(s.i) ? s.j : s.i, { color: C.blue, w: 3, opacity: 0.3 });
+            const n = s.i[0] || s.j[0] ? [s.j[0], -s.i[0]] : [s.j[1], -s.i[1]];
+            g.line(n, { color: C.purple, dash: true, w: 2 });
+          } else { g.shade('rgba(124,58,237,.12)'); g.grid(); }
+          g.arrow(s.i, { color: C.blue, label: 'î' });
+          g.arrow(s.j, { color: C.orange, label: 'ĵ' });
+        },
+        readout: s => { const r = rank(s.i, s.j); return `A = ${mat(cols(s.i, s.j))} · rank ${r} + nullity ${2 - r} = 2`; },
+        goal: s => zero(s.i) && !zero(s.j),
+        success: 'Sending î to 0 flattens the whole x-axis, so it is the null space. ĵ survives and spans the column space, a line. Rank 1, nullity 1.' } },
+    ] },
+
+    { title: 'Counting dimensions', body: [
+      { numbers: {
+        q: 'A matrix with 3 rows and 5 columns has rank 2. What is the dimension of its null space?',
+        fields: ['nullity ='],
+        answer: [3],
+        mistakes: [{ when: v => v[0] === 1, say: 'The null space lives among the <i>inputs</i>, and a 5-column matrix takes 5-entry inputs. Count from the columns: 5, not the 3 rows.' }],
+        hint: 'rank + nullity = number of columns.',
+        why: '2 + nullity = 5, so the nullity is 3: a 3-dimensional set of inputs is flattened to 0.' } },
+    ] },
+
+    { title: 'Low rank on purpose', body: [
+      `<p>A product B A first goes through A, then B. If A produces only r numbers, everything passes through an r-dimensional bottleneck, so B A has rank at most r, however big B and A are.</p>
+       <p>LoRA uses this to fine-tune language models cheaply: instead of changing a huge weight matrix W directly, it learns a small change B A with a tiny r.</p>`,
+      { choice: {
+        q: 'W is 4096 × 4096. LoRA writes its update as B A, with B of size 4096 × 8 and A of size 8 × 4096. What is the largest possible rank of B A?',
+        options: [
+          { html: '4096', why: 'B A is 4096 × 4096, but every output B(A x) is built from just the 8 numbers in A x. Its column space sits inside B\'s, which has at most 8 dimensions.' },
+          { html: '8', correct: true, why: 'Everything passes through 8 numbers in the middle, so the rank is at most 8. Storing B and A takes 2 × 4096 × 8 ≈ 65 thousand numbers, versus 16.8 million for all of W.' },
+          { html: '16', why: 'The bottleneck is 8 wide whichever way you count: both B and A have rank at most 8, and the product can\'t exceed that.' },
+        ] } },
+    ] },
+  ],
+  recap: [
+    'The column space is every possible output A v: the span of A\'s columns. A v = b has a solution exactly when b is in it.',
+    'The rank is the dimension of the column space: how many dimensions survive.',
+    'The null space is every input with A v = 0: what gets flattened.',
+    'Both are subspaces: they contain 0 and are closed under adding and scaling.',
+    'rank + nullity = number of columns. Low rank means a bottleneck, which LoRA uses on purpose.',
+  ],
+});
+</script>
+</body>
+</html>

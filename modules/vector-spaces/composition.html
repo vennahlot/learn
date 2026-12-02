@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Matrix multiplication is composition · Learn</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/lesson.css">
+</head>
+<body data-module="vector-spaces" data-item="composition">
+<script src="../../catalog.js"></script>
+<script src="../../assets/site.js"></script>
+<script src="../../assets/plane.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script>
+'use strict';
+const { C, mul } = Plane, { f, vec, eq, mat } = Lesson;
+const I = [[1, 0], [0, 1]];
+const cols = (a, b) => [[a[0], b[0]], [a[1], b[1]]];
+const mm = (A, B) => cols(mul(A, [B[0][0], B[1][0]]), mul(A, [B[0][1], B[1][1]]));   // A B: B first, then A
+const lerp = (A, B, t) => A.map((r, i) => r.map((x, j) => x + (B[i][j] - x) * t));
+const rot = deg => { const a = deg * Math.PI / 180, c = Math.round(Math.cos(a) * 1e9) / 1e9, s = Math.round(Math.sin(a) * 1e9) / 1e9; return [[c, -s], [s, c]]; };
+const SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]];
+function moved(g, M, { labels = true, square = true } = {}) {
+  g.grid({ M });
+  if (square) g.poly(SQUARE.map(p => mul(M, p)));
+  g.arrow(mul(M, [1, 0]), { color: C.blue, label: labels ? 'î' : null });
+  g.arrow(mul(M, [0, 1]), { color: C.orange, label: labels ? 'ĵ' : null });
+}
+const thumb = M => g => moved(g, M, { labels: false });
+const S = [[1, 1], [0, 1]], R = [[0, -1], [1, 0]];
+
+Lesson.run({
+  pages: [
+    { title: 'One move, then another', body: [
+      `<p>Apply one transformation, then another to the result. Here: first the shear S, then a quarter turn R.</p>
+       <p>Slide t from 0 to 2. From 0 to 1 the shear happens; from 1 to 2 the rotation.</p>`,
+      { plane: {
+        task: 'Slide t all the way to 2.',
+        state: { t: 0 }, sliders: [{ key: 't', min: 0, max: 2, step: 0.05 }],
+        draw(g, s) { moved(g, s.t <= 1 ? lerp(I, S, s.t) : mm(rot(90 * (s.t - 1)), S)); },
+        readout: s => s.t <= 1 ? `shearing… S = ${mat(S)}` : `then rotating… R = ${mat(R)}`,
+        goal: s => s.t === 2,
+        success: 'The grid lines are still straight, parallel and evenly spaced, with the origin fixed. So the two moves together form a <i>single</i> linear transformation, and it has its own matrix. Finding it is called <b>matrix multiplication</b>.' } },
+    ] },
+
+    { title: 'Follow ĵ', body: [
+      `<p>To find the combined matrix, follow î and ĵ through both moves. The shear S = ${mat(S)} sends ĵ to (1, 1). Then the quarter turn R = ${mat(R)} acts on that.</p>`,
+      { numbers: {
+        q: 'Where does ĵ end up after the shear and then the quarter turn?',
+        before: '(', fields: ['', ''], sep: ', ', after: ')',
+        answer: [-1, 1],
+        mistakes: [
+          { when: v => eq(v, [1, 1]), say: 'That is where the shear alone puts ĵ. Now turn (1, 1) a quarter turn counterclockwise.' },
+          { when: v => eq(v, [-1, 0]), say: 'That is where the rotation alone puts ĵ. The shear happens first, so rotate (1, 1), not (0, 1).' },
+        ],
+        hint: 'A quarter turn counterclockwise sends (x, y) to (−y, x).',
+        why: 'S sends ĵ to (1, 1), and the quarter turn sends (1, 1) to (−1, 1). That is the second column of the combined matrix.' } },
+    ] },
+
+    { title: 'The product, column by column', body: [
+      `<p>Write <b>A B</b> for "first B, then A". It is read right to left, like A(B v): B acts on v first.</p>
+       <p>Column j of A B is where the j-th basis vector ends up: B moves it to column j of B, then A moves that. So <b>column j of A B = A times column j of B</b>.</p>`,
+      { plane: {
+        task: `A = ${mat(R)} is the quarter turn. Drag B's columns (the light arrows) so that B, then A, leaves the plane exactly where it started.`,
+        state: { i: [1, 0], j: [0, 1] }, handles: [{ key: 'i', color: '#93b4f5' }, { key: 'j', color: '#e9a27e' }],
+        draw(g, s) {
+          moved(g, mm(R, cols(s.i, s.j)));
+          g.arrow(s.i, { color: '#93b4f5', w: 2 });
+          g.arrow(s.j, { color: '#e9a27e', w: 2 });
+        },
+        readout: s => `B = ${mat(cols(s.i, s.j))} → A B = ${mat(mm(R, cols(s.i, s.j)))}`,
+        goal: s => eq(s.i, [0, -1]) && eq(s.j, [1, 0]),
+        success: 'B is a quarter turn clockwise, and A B = I, the <b>identity</b> matrix, which changes nothing. B undoes A: it is A\'s <b>inverse</b>.' } },
+    ] },
+
+    { title: 'Compute a column', body: [
+      { numbers: {
+        q: `A = ${mat([[1, 2], [0, 1]])} and B = ${mat([[3, 0], [1, 2]])}. What is the first column of A B?`,
+        before: '(', fields: ['', ''], sep: ', ', after: ')',
+        answer: [5, 1],
+        mistakes: [
+          { when: v => eq(v, [3, 1]), say: 'That is B\'s first column, before A acts on it. Now apply A to (3, 1).' },
+          { when: v => eq(v, [1, 0]), say: 'That is A\'s first column. A B means: A acts on B\'s columns.' },
+        ],
+        hint: 'Column 1 of A B = A·(3, 1) = 3·(1, 0) + 1·(2, 1).',
+        why: 'A·(3, 1) = 3·(1, 0) + 1·(2, 1) = (5, 1).' } },
+    ] },
+
+    { title: 'Does the order matter?', body: [
+      `<p>For numbers, 2·3 = 3·2. For transformations, try it: shear then rotate, or rotate then shear.</p>`,
+      { choice: {
+        q: `Which picture is R S: first the shear S = ${mat(S)}, then the quarter turn R?`,
+        options: [
+          { plane: thumb(mm(S, R)), why: 'This is S R: rotate first, then shear. Here ĵ goes to (−1, 0) by the turn, and the shear leaves it there.' },
+          { plane: thumb(S), why: 'This is the shear alone. The rotation hasn\'t happened yet.' },
+          { plane: thumb(mm(R, S)), correct: true, why: 'Shear first: ĵ goes to (1, 1). Then the turn sends it to (−1, 1), and î from (1, 0) to (0, 1). So R S ≠ S R: <b>order matters</b> for matrices.' },
+          { plane: thumb(R), why: 'This is the rotation alone. The shear is missing.' },
+        ] } },
+    ] },
+
+    { title: 'Predict the composition', body: [
+      { tap: {
+        q: `A = ${mat([[2, 0], [0, 1]])} stretches sideways and B = ${mat(R)} is a quarter turn. Tap where A B sends î = (1, 0).`,
+        answer: [0, 1],
+        draw(g, s) {
+          g.grid();
+          g.arrow([1, 0], { color: C.blue, label: 'î' });
+          if (s.shown) { g.arrow([0, 1], { color: C.green, label: 'A B î' }); }
+        },
+        mistakes: [
+          { when: p => eq(p, [0, 2]), say: 'That is B A: stretch first, then turn. In A B, B acts first: turn î to (0, 1), then stretch.' },
+          { when: p => eq(p, [2, 0]), say: 'That is A alone. B, the turn, comes first.' },
+        ],
+        hint: 'B first: the turn sends (1, 0) to (0, 1). Then A doubles only the first entry.',
+        why: 'B sends (1, 0) to (0, 1), and A leaves (0, 1) alone, since it only stretches the first entry.' } },
+    ] },
+
+    { title: 'Computing an entry: row times column', body: [
+      `<p>By hand there is a shortcut for a single entry: the entry in row i, column j of A B is <b>row i of A times column j of B</b>, entry by entry, added up. It is the row picture applied to each column of B.</p>`,
+      { numbers: {
+        q: `A = ${mat([[1, 2], [3, 4]])} and B = ${mat([[5, 6], [7, 8]])}. What is the entry of A B in row 2, column 1?`,
+        fields: [''],
+        answer: [43],
+        mistakes: [
+          { when: v => v[0] === 39, say: 'That uses row 1 of B, (5, 6). Use column 1 of B: (5, 7).' },
+          { when: v => v[0] === 19, say: 'That is row 1 of A times column 1 of B: the entry in row 1. Use row 2 of A: (3, 4).' },
+        ],
+        hint: 'Row 2 of A is (3, 4); column 1 of B is (5, 7). Multiply matching entries and add.',
+        why: '3·5 + 4·7 = 15 + 28 = 43.' } },
+    ] },
+
+    { title: 'What multiplication does and doesn\'t do', body: [
+      { choice: {
+        q: 'Which of these is always true for square matrices A, B and C?',
+        options: [
+          { html: 'A B = B A', why: 'You saw R S ≠ S R. The order of transformations matters.' },
+          { html: '(A B) C = A (B C)', correct: true, why: 'Both mean "C first, then B, then A". Grouping doesn\'t matter, only the order. This is called <b>associativity</b>, and it is why we can write A B C without brackets.' },
+          { html: 'If A B = 0 then A = 0 or B = 0', why: 'Two squashes can cancel completely. A = ' + mat([[0, 1], [0, 0]]) + ' sends ĵ to î and î to 0, so A·A sends everything to 0, yet A isn\'t 0.' },
+        ] } },
+    ] },
+
+    { title: 'The identity and powers', body: [
+      `<p>Applying the same matrix n times is a <b>power</b>, Rⁿ. Applying it zero times changes nothing: R⁰ is the <b>identity</b> I = ${mat(I)}, and A I = I A = A for every A.</p>`,
+      { plane: {
+        task: 'Find the smallest n above 0 for which Rⁿ = I, where R is the quarter turn.',
+        state: { n: 1 }, sliders: [{ key: 'n', min: 0, max: 5, step: 1 }],
+        draw(g, s) { moved(g, rot(90 * s.n)); },
+        readout: s => `R<sup>${s.n}</sup> = ${mat(rot(90 * s.n))}`,
+        goal: s => s.n === 4,
+        success: 'Four quarter turns make a full turn, which puts everything back: R⁴ = I.' } },
+    ] },
+
+    { title: 'Stacked layers collapse', body: [
+      `<p>A neural network applies one weight matrix after another. If nothing happens between two layers, then W₁ followed by W₂ is just one matrix, W₂ W₁, and the second layer adds no power at all.</p>`,
+      { choice: {
+        q: `W₁ = ${mat([[1, 1], [0, 1]])} is applied first, then W₂ = ${mat([[2, 0], [0, 3]])}. Which single matrix does the same?`,
+        options: [
+          { html: mat([[2, 3], [0, 3]]), why: 'That is W₁ W₂: W₂ first. Here W₁ comes first, so the product is W₂ W₁.' },
+          { html: mat([[3, 1], [0, 4]]), why: 'That is W₁ + W₂. Doing one after the other multiplies the matrices; it doesn\'t add them.' },
+          { html: mat([[2, 2], [0, 3]]), correct: true, why: 'W₂ W₁: column 1 is W₂·(1, 0) = (2, 0), column 2 is W₂·(1, 1) = (2, 3). This collapse is why networks put a nonlinear function between layers (Course 4): without it, any depth equals one layer.' },
+        ] } },
+    ] },
+  ],
+  recap: [
+    'Doing one linear transformation after another is again linear, with its own matrix: the product.',
+    'A B means B first, then A. Column j of A B is A times column j of B.',
+    'Entry (i, j) of A B is row i of A times column j of B.',
+    'Order matters (A B ≠ B A in general), but grouping doesn\'t: (A B) C = A (B C).',
+    'The identity I changes nothing. A matrix that undoes A is its inverse.',
+  ],
+});
+</script>
+</body>
+</html>
